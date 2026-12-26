@@ -68,3 +68,53 @@ class NoteEditTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.note.refresh_from_db()
         self.assertEqual(self.note.title, "Original")
+
+
+class NoteDeleteTests(TestCase):
+    def setUp(self):
+        self.note = Note.objects.create(title="Draft", body="Draft text")
+        self.delete_url = reverse("note_delete", args=[self.note.pk])
+        self.detail_url = reverse("note_detail", args=[self.note.pk])
+
+    def test_detail_links_to_delete(self):
+        response = self.client.get(self.detail_url)
+        self.assertContains(response, f'<a href="{self.delete_url}">Delete</a>', html=True)
+
+    def test_get_confirms_without_deleting(self):
+        response = self.client.get(self.delete_url)
+        self.assertTemplateUsed(response, "notes/note_confirm_delete.html")
+        self.assertContains(response, self.note.title)
+        self.assertContains(response, '<form method="post">')
+        self.assertContains(response, f'<a href="{self.detail_url}">Cancel</a>', html=True)
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_delete_requires_csrf_token(self):
+        client = Client(enforce_csrf_checks=True)
+        page = client.get(self.delete_url)
+        self.assertContains(page, 'name="csrfmiddlewaretoken"')
+        response = client.post(self.delete_url)
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+    def test_valid_post_deletes_only_selected_note_and_redirects(self):
+        other = Note.objects.create(title="Keep", body="Keep this text")
+        client = Client(enforce_csrf_checks=True)
+        page = client.get(self.delete_url)
+        response = client.post(
+            self.delete_url, {"csrfmiddlewaretoken": page.context["csrf_token"]}
+        )
+        self.assertRedirects(response, reverse("note_list"))
+        self.assertFalse(Note.objects.filter(pk=self.note.pk).exists())
+        self.assertTrue(Note.objects.filter(pk=other.pk).exists())
+
+    def test_missing_note_returns_404(self):
+        self.note.delete()
+        self.assertEqual(self.client.get(self.delete_url).status_code, 404)
+        self.assertEqual(self.client.post(self.delete_url).status_code, 404)
+
+    def test_unsupported_methods_do_not_delete(self):
+        for method in ("PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+            with self.subTest(method=method):
+                response = self.client.generic(method, self.delete_url)
+                self.assertEqual(response.status_code, 405)
+                self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())

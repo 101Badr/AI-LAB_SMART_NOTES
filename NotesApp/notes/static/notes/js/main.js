@@ -13,7 +13,8 @@ document.querySelectorAll('[data-ai]').forEach(form => {
         const button = form.querySelector('button');
         button.disabled = true;
         button.dataset.label = button.textContent;
-        button.textContent = 'Working…';
+        button.textContent = 'Thinking…';
+        button.setAttribute('aria-live', 'polite');
     };
 });
 window.addEventListener('pageshow', () => {
@@ -66,3 +67,16 @@ window.addEventListener('pageshow', () => {
     const error = document.querySelector('.message.error');
     if (error && location.hash) error.scrollIntoView({block: 'center'});
 });
+
+// Animate on entry without hiding off-screen content or depending on JS for visibility.
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add('entered');
+            observer.unobserve(entry.target);
+        }
+    });
+    document.querySelectorAll('.shortcuts a, .library .card, .studio, .stats, .journal')
+        .forEach(item => observer.observe(item));
+}

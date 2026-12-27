@@ -6,7 +6,7 @@
 <div class="desk">
 <article class="sheet reading"><small>Original · {{ note.created_at|date:"j M Y" }}</small>
 <h1>{{ note.title }}</h1>{% include "notes/tags.html" %}<div class="prose" dir="auto">{{ note.body }}</div></article>
-<aside aria-label="AI tools">
+<aside aria-label="AI tools"><small>Note assistant</small>
 <p>{% include "notes/mode.html" %}. Check generated text for accuracy.</p>
 <section id="summary"><h2>AI Summary</h2>
 {% if note.summary %}<p id="abstract" class="prose">{{ note.summary }}</p>

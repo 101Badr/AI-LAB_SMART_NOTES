@@ -16,7 +16,7 @@
 <section class="answer"><small>{{ offline|yesno:"Practice preview,Gemini response" }}</small><h2>AI answer</h2><p class="prose" id="finding">{{ result.answer }}</p><button data-copy="finding" hidden>Copy</button>
 {% if result.sources %}<h3>Verified sources</h3><p>Each link opens a retrieved note. Review the evidence before relying on the answer.</p>{% endif %}
 {% for source in result.sources %}
-<a class="card" href="{% url 'note_detail' source.id %}"><strong>{{ source.title }} ↗</strong><p>{{ source.excerpt }}</p></a>
+<a class="card" href="{% url 'note_detail' source.id %}"><strong>{{ source.title }}</strong><p>{{ source.excerpt }}</p><b>Open Note ↗</b></a>
 {% endfor %}</section>
 {% elif not has_notes %}<p>Your library is empty. <a href="{% url 'note_create' %}">Write a note</a> to get started.</p>{% endif %}
 </section>

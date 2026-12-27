@@ -13,6 +13,8 @@
 <body>
 {% include 'notes/icons.html' %}
 <a class="skip" href="#main">Skip to content</a>
+<div class="{% block mast %}mast{% endblock %}">
+{% block photograph %}{% endblock %}
 <header>
 <a class="brand" href="{% url 'note_list' %}">
 <img src="{% static 'notes/mark.svg' %}" width="43" height="47" alt="">Smart <i>Notes</i></a>
@@ -26,6 +28,8 @@
 <a class="btn" {% if page == 'note_create' %}aria-current="page"{% endif %} href="{% url 'note_create' %}">＋ New Note</a>
 </nav>{% endwith %}
 </header>
+{% block introduction %}{% endblock %}
+</div>
 <main id="main">
 {% for message in messages %}<p role="alert" class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}

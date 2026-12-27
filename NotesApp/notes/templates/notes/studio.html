@@ -5,9 +5,9 @@
 {% for key, label, icon, description in study_actions %}
 <form method="post" data-ai action="{% url 'note_study' note.pk key %}#studio">
 {% csrf_token %}
-{% include 'notes/icon.html' %}
+{% include 'notes/icon.html' %}<h3>{{ label }}</h3>
 <p>{{ description }}</p>
-<button>{{ label }}</button>
+<button aria-label="{{ label }}">{% if key == "simple" %}Explain note{% elif key == "points" %}Extract points{% else %}Show example{% endif %}</button>
 </form>
 {% endfor %}
 </div>

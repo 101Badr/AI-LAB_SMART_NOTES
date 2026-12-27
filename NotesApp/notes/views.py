@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
 from django.views.decorators.http import require_http_methods
+from .studio import ACTIONS, study
 from .search import ask_all_notes
 from .forms import NoteForm
 from .models import Note, AIUsage
@@ -169,4 +170,17 @@ def insights(request):
         "features": rows.values("feature").annotate(n=Count("id")).order_by("-n"),
         "days": reversed(days) if len(days) > 1 else [],
         "peak": max((day["ms"] for day in days), default=0),
+    })
+
+
+@require_POST
+def note_study(request, pk, action):
+    note = get_object_or_404(Note, pk=pk)
+    try:
+        items = study(note.body, action)
+    except AIError as error:
+        messages.error(request, str(error))
+        return redirect("note_detail", pk=pk)
+    return render(request, "notes/note_detail.html", {
+        "note": note, "items": items, "study_title": ACTIONS[action][0], "action": action,
     })

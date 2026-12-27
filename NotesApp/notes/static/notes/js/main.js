@@ -22,3 +22,18 @@ window.addEventListener('pageshow', () => {
         button.textContent = button.dataset.label;
     });
 });
+
+document.querySelectorAll('[data-copy]').forEach(button => {
+    button.hidden = false;
+    button.onclick = async () => {
+        const target = document.getElementById(button.dataset.copy);
+        try {
+            await navigator.clipboard.writeText(target.innerText);
+            button.textContent = 'Copied';
+        } catch {
+            window.getSelection().selectAllChildren(target);
+            button.textContent = 'Selected · use Copy';
+        }
+        setTimeout(() => button.textContent = 'Copy', 2400);
+    };
+});

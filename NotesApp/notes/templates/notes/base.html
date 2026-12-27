@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head>{% load static %}
+<script defer src="{% static 'notes/js/main.js' %}"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Smart Notes{% endblock %}</title>
@@ -23,7 +24,7 @@
   </style>
 </head>
 <body>
-  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
+  <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a> | <a href="{% url 'ai_search' %}">AI Search</a></p>
 
  {% for message in messages %}
     <p class="message {{ message.tags }}">

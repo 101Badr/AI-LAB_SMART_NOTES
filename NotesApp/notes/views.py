@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
 from django.views.decorators.http import require_http_methods
+from .search import ask_all_notes
 from .forms import NoteForm
 from .models import Note
 from .ai import summarize_note, ask_note, suggest_tags, AIError
@@ -133,3 +134,18 @@ def note_tags(request, pk):
     messages.success(request, "Tags generated successfully.")
 
     return redirect("note_detail", pk=note.pk)
+
+
+@require_http_methods(["GET", "POST"])
+def ai_search(request):
+    question = request.POST.get("question", "").strip()
+    result = None
+    if request.method == "POST":
+        try:
+            result = ask_all_notes(question)
+        except AIError as error:
+            messages.error(request, str(error))
+    return render(request, "notes/search.html", {
+        "question": question, "result": result, "has_notes": Note.objects.exists(),
+        "examples": ["Who will design the home page?", "What is Python?"],
+    })

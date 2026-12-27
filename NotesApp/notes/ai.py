@@ -13,7 +13,7 @@ class TagList(BaseModel):
     tags: list[str]
 
 
-def generate_text(prompt, config=None):
+def generate_response(prompt, config=None):
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
@@ -49,6 +49,15 @@ def generate_text(prompt, config=None):
     except httpx.RequestError as error:
         raise AIError("Check your internet connection.") from error
 
+    except (ValueError, TypeError) as error:
+        raise AIError("Invalid AI response.") from error
+    return response
+
+
+def generate_text(prompt, config=None):
+    config = config or types.GenerateContentConfig()
+    config.max_output_tokens = 2048
+    response = generate_response(prompt, config)
     if not response.text or not response.text.strip():
         raise AIError("The AI returned an empty answer.")
 

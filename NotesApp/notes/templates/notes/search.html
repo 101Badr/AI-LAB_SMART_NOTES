@@ -1,0 +1,22 @@
+{% extends "notes/base.html" %}
+{% block content %}
+<section class="sheet">
+<small>AI Search · Across your library</small>
+<h1>Ask your knowledge.</h1>
+<p>Gemini searches your notes for evidence. Check the linked passages for accuracy.</p>
+<form method="post" data-ai>{% csrf_token %}
+<label for="question">Your question</label>
+<textarea name="question" id="question" maxlength="500" required>{{ question }}</textarea>
+<button>Ask AI</button>
+</form>
+<p>Try a question</p>
+{% for example in examples %}<button type="button" data-example>{{ example }}</button>{% endfor %}
+{% if result %}
+<section class="answer"><h2>AI answer</h2><p>{{ result.answer }}</p>
+{% if result.sources %}<h3>Verified note links</h3>{% endif %}
+{% for source in result.sources %}
+<a class="card" href="{% url 'note_detail' source.id %}"><strong>{{ source.title }}</strong><p>{{ source.excerpt }}</p></a>
+{% endfor %}</section>
+{% elif not has_notes %}<p>Your library is empty. <a href="{% url 'note_create' %}">Write a note</a> to get started.</p>{% endif %}
+</section>
+{% endblock %}

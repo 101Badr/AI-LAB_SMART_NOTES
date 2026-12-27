@@ -11,15 +11,25 @@
     button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
     .box { background: #eef5fc; border-radius: 8px; padding: 0.75rem 1rem; margin: 1rem 0; }
     .message { background: #fdecea; border-radius: 8px; padding: 0.75rem 1rem; }
+    .message.error {
+    color: #f87171;
+    background-color: #450a0a;
+}
+
+.message.success {
+    color: #4ade80;
+    background-color: #052e16;
+}
   </style>
 </head>
 <body>
   <p><a href="{% url 'note_list' %}">All notes</a> | <a href="{% url 'note_create' %}">New note</a></p>
 
-  {% for message in messages %}
-    <p class="message">{{ message }}</p>
-  {% endfor %}
-
+ {% for message in messages %}
+    <p class="message {{ message.tags }}">
+        {{ message }}
+    </p>
+{% endfor %}
   {% block content %}{% endblock %}
 </body>
 </html>

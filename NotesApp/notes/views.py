@@ -3,8 +3,9 @@ from django.db.models import Q
 from django.views.decorators.http import require_http_methods
 from .forms import NoteForm
 from .models import Note
-from .ai import summarize_note
+from .ai import summarize_note, AIError
 from django.views.decorators.http import require_POST
+from django.contrib import messages
 
 
 def note_list(request):
@@ -64,8 +65,15 @@ def note_delete(request, pk):
 def note_summarize(request, pk):
     note = get_object_or_404(Note, pk=pk)
 
-    note.summary = summarize_note(note.body)
+    try:
+        note.summary = summarize_note(note.body)
+
+    except AIError as error:
+        messages.error(request, str(error))
+        return redirect("note_detail", pk=note.pk)
 
     note.save(update_fields=["summary"])
+
+    messages.success(request, "Summary generated successfully.")
 
     return redirect("note_detail", pk=note.pk)

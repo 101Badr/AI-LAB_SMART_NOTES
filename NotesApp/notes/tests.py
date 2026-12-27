@@ -1,7 +1,9 @@
-from django.test import Client, TestCase
-from django.urls import reverse
-from django.test import TestCase, override_settings
+from unittest.mock import patch
 
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+
+from .ai import AIError
 from .models import Note
 
 
@@ -17,9 +19,11 @@ class NoteTests(TestCase):
         response = self.client.get(reverse("note_detail", args=[self.note.pk]))
         self.assertContains(response, "A list keeps items in order.")
 
+
     def test_can_create_a_note(self):
         self.client.post(reverse("note_create"), {"title": "Django", "body": "A web framework."})
         self.assertTrue(Note.objects.filter(title="Django").exists())
+
 
 
 class NoteEditTests(TestCase):
@@ -123,6 +127,24 @@ class NoteDeleteTests(TestCase):
 
 @override_settings(AI_PRACTICE_MODE=True)
 class NoteSummarizeTests(TestCase):
+
+    @patch("notes.views.summarize_note")
+    def test_summarize_error_keeps_old_summary(self, mock_summarize):
+        self.note.summary = "Old summary."
+        self.note.save()
+
+        mock_summarize.side_effect = AIError("AI service unavailable.")
+
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk]),
+            follow=True
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.summary, "Old summary.")
+        self.assertContains(response, "AI service unavailable.")
+        self.assertEqual(response.status_code, 200)
 
     def setUp(self):
         self.note = Note.objects.create(

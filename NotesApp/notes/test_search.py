@@ -22,6 +22,51 @@ class SearchTests(TestCase):
     def setUp(self):
         self.note = Note.objects.create(title="Olive", body="Oil", tags="garden")
 
+    @patch("notes.search.generate_response")
+    def test_structured_answer_and_source_link(self, model):
+        model.side_effect = [call(), reply(types.Part(text='{"answer":"Oil","ids":[1]}'))]
+        page = self.client.post("/search/", {"question": "olive"})
+        initial, final = model.call_args_list
+        self.assertTrue(initial.args[1].tools)
+        config = final.args[1]
+        self.assertFalse(config.tools)
+        self.assertEqual(config.response_mime_type, "application/json")
+        self.assertEqual(config.response_json_schema["properties"]["ids"]["items"]["type"], "integer")
+        self.assertContains(page, "Oil")
+        self.assertContains(page, '<a class="card" href="/1/">')
+        self.assertEqual(self.client.get("/1/").context["note"], self.note)
+
+    @patch("notes.search.generate_response")
+    def test_invalid_final_answers_fail_closed(self, model):
+        for text in ("", "Oil", '{"answer":"Oil","ids":["1"]}',
+                     '{"answer":"Oil","ids":[1],"extra":true}', '{"answer":"Oil"'):
+            with self.subTest(text=text):
+                model.side_effect = [call(), reply(types.Part(text=text))]
+                with self.assertRaisesMessage(AIError, "The answer could not be verified."):
+                    ask_all_notes("olive")
+
+    @patch("notes.search.generate_response")
+    def test_repeated_calls_cannot_run_more_tools_after_retrieval(self, model):
+        model.return_value = call()
+        with patch("notes.search.search_notes", wraps=search_notes) as lookup:
+            with self.assertRaises(AIError):
+                ask_all_notes("olive")
+            lookup.assert_called_once_with("olive")
+        self.assertLessEqual(model.call_count, 4)
+
+    @patch("notes.search.generate_response")
+    def test_empty_search_can_retry_before_structured_answer(self, model):
+        target = Note.objects.create(title="Workshop", body="The class is in May.")
+        model.side_effect = [
+            call("missing"), call("workshop"),
+            reply(types.Part(text='{"answer":"May","ids":[%d]}' % target.pk)),
+        ]
+        result = ask_all_notes("When is the workshop?")
+        self.assertEqual(result["answer"], "May")
+        self.assertEqual([source["id"] for source in result["sources"]], [target.pk])
+        self.assertEqual([bool(args.args[1].tools) for args in model.call_args_list],
+                         [True, True, False])
+
     def test_ranking(self):
         for i in range(6):
             Note.objects.create(title=str(i), body="."*600+"olive")

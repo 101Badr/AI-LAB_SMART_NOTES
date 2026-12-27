@@ -1,3 +1,4 @@
+from django.contrib.staticfiles import finders
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
 from django.views.decorators.http import require_http_methods
@@ -13,7 +14,10 @@ from django.contrib import messages
 
 
 def note_list(request):
-    search_query = request.GET.get("q", "").strip()
+    stats = Note.objects.aggregate(
+        count=Count("id"), summarized=Count("id", filter=~Q(summary="")),
+        tagged=Count("id", filter=~Q(tags="")))
+    search_query = request.GET.get("q", "").strip()[:200]
     notes = Note.objects.order_by("-created_at")
 
     if search_query:
@@ -25,7 +29,8 @@ def note_list(request):
     return render(
         request,
         "notes/note_list.html",
-        {"notes": notes, "search_query": search_query},
+        {"notes": notes, "search_query": search_query, **stats, "activity": AIUsage.objects.count(),
+         "photo": bool(finders.find("notes/images/mediterranean-bg.jpeg"))},
     )
 
 
@@ -142,6 +147,8 @@ def note_tags(request, pk):
 @require_http_methods(["GET", "POST"])
 def ai_search(request):
     question = request.POST.get("question", "").strip()
+    if request.POST.get("example"):
+        question = request.POST["example"].strip()
     result = None
     if request.method == "POST":
         try:

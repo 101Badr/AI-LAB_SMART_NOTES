@@ -1,21 +1,29 @@
 {% extends "notes/base.html" %}
-
+{% load static %}
 {% block content %}
-<h1>Smart Notes</h1>
-<form method="get">
-    <input
-        type="search"
-        name="q"
-        value="{{ search_query }}"
-        placeholder="Search notes"
-    >
-    <button type="submit">Search</button>
-</form>
-<ul>
-  {% for note in notes %}
-    <li><a href="{% url 'note_detail' note.pk %}">{{ note.title }}</a></li>
-  {% empty %}
-    <li>No notes found.</li>
-  {% endfor %}
-</ul>
+<section class="hero">
+{% if photo %}<img fetchpriority="high" alt="" src="{% static 'notes/images/mediterranean-bg.jpeg' %}">
+{% else %}<div class="arch" aria-hidden="true"><div></div></div>{% endif %}
+<div class="intro"><small>Your knowledge garden</small>
+<h1>Let your <br>ideas <i>grow.</i></h1>
+<p>A peaceful space to capture thoughts, discover connections, and learn with AI.</p>
+<div class="actions"><a class="btn clay" href="{% url 'note_create' %}">＋ New Note</a><a href="#library">Explore Library ↓</a></div>
+</div></section>
+<div class="stats overview">
+<div><b>{{ count }}</b>Notes</div><div><b>{{ summarized }}</b>AI summaries</div>
+<div><b>{{ tagged }}</b>Tagged notes</div><a href="{% url 'insights' %}{% if offline %}?mode=practice{% endif %}"><b>{{ activity }}</b>AI requests · All modes ↗</a>
+</div>
+<section class="bar" id="library"><h2>Your library</h2>
+<form method="get" action="#library" class="keyword">
+<input type="search" name="q" maxlength="200" aria-label="Keyword search" value="{{ search_query }}" placeholder="Search titles and text">
+<button>Search</button></form></section>
+{% if search_query %}<p>{{ notes|length }} results for “{{ search_query }}” · <a href="{% url 'note_list' %}#library">Clear</a></p>{% endif %}
+<div class="grid library">
+<a class="invitation" href="{% url 'ai_search' %}"><small>✦ AI Search</small><h2>Ask your<br><i>knowledge.</i></h2>Search across notes →</a>
+{% for note in notes %}
+<a class="card" href="{% url 'note_detail' note.pk %}">
+<small>{{ note.created_at|date:"d M Y" }} ↗</small><h3>{{ note.title }}</h3>
+<p>{{ note.body|truncatechars:150 }}</p>{% include "notes/tags.html" %}</a>
+{% empty %}<section class="sheet"><h3>No notes found.</h3>{% if search_query %}Try a shorter keyword.{% else %}<a href="{% url 'note_create' %}">Start your first note →</a>{% endif %}</section>{% endfor %}
+</div>
 {% endblock %}

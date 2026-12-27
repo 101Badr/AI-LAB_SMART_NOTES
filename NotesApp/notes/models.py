@@ -8,6 +8,10 @@ class Note(models.Model):
     tags = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def tag_list(self):
+        return [tag.strip() for tag in self.tags.split(",") if tag.strip()]
+
     def __str__(self):
         return self.title
 

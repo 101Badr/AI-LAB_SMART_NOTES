@@ -1,5 +1,6 @@
 document.querySelectorAll('[data-example]').forEach(button => {
-    button.onclick = () => {
+    button.onclick = event => {
+        event.preventDefault();
         const field = document.querySelector('#question');
         field.value = button.textContent;
         field.focus();
@@ -7,7 +8,7 @@ document.querySelectorAll('[data-example]').forEach(button => {
 });
 document.querySelectorAll('[data-ai]').forEach(form => {
     form.onsubmit = event => {
-        if (form.ariaBusy === 'true') return event.preventDefault();
+        if (document.querySelector('[data-ai][aria-busy="true"]')) return event.preventDefault();
         form.ariaBusy = 'true';
         const button = form.querySelector('button');
         button.disabled = true;
@@ -25,6 +26,7 @@ window.addEventListener('pageshow', () => {
 
 document.querySelectorAll('[data-copy]').forEach(button => {
     button.hidden = false;
+    button.setAttribute('aria-live', 'polite');
     button.onclick = async () => {
         const target = document.getElementById(button.dataset.copy);
         try {
@@ -37,3 +39,19 @@ document.querySelectorAll('[data-copy]').forEach(button => {
         setTimeout(() => button.textContent = 'Copy', 2400);
     };
 });
+
+const menu = document.querySelector('#menu');
+menu.hidden = false;
+menu.onclick = () => {
+    menu.ariaExpanded = String(menu.ariaExpanded !== 'true');
+};
+const editor = document.querySelector('#id_body');
+if (editor) {
+    const count = () => {
+        const words = editor.value.match(/\S+/g)?.length || 0;
+        document.querySelector('#counter').textContent =
+            words + ' words · ' + Array.from(editor.value).length + ' characters';
+    };
+    editor.oninput = count;
+    count();
+}

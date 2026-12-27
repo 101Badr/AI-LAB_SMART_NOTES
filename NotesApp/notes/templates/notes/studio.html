@@ -1,14 +1,23 @@
 <section class="studio" id="studio">
 <small>Learning desk</small><h2>AI Study Studio</h2>
-<p>Explore the original in three ways. Generated material can be inaccurate.</p>
-<div class="actions">
-<form method="post" data-ai action="{% url 'note_study' note.pk 'simple' %}#studio">{% csrf_token %}<button>Explain Simply</button></form>
-<form method="post" data-ai action="{% url 'note_study' note.pk 'points' %}#studio">{% csrf_token %}<button>Key Takeaways</button></form>
-<form method="post" data-ai action="{% url 'note_study' note.pk 'example' %}#studio">{% csrf_token %}<button>Practical Example</button></form>
+<p>Study this note without changing it. Check generated material against the original.</p>
+<div class="lessons">
+{% for key, label, icon, description in study_actions %}
+<form method="post" data-ai action="{% url 'note_study' note.pk key %}#studio">
+{% csrf_token %}
+{% include 'notes/icon.html' %}
+<p>{{ description }}</p>
+<button>{{ label }}</button>
+</form>
+{% endfor %}
 </div>
 {% if items %}
 <div class="answer"><h3>{{ study_title }}</h3>
 {% if action == 'example' %}<strong>Illustration only · Review any code before use.</strong>{% endif %}
-<div id="resource">{% for item in items %}<p class="prose">{{ item }}</p>{% endfor %}</div>
+<div id="resource">
+{% for kind, text in blocks %}
+{% if kind == 'code' %}<pre tabindex="0"><code>{{ text }}</code></pre>{% else %}<p class="prose">{{ text }}</p>{% endif %}
+{% endfor %}
+</div>
 <button type="button" data-copy="resource" hidden>Copy</button></div>
 {% endif %}</section>

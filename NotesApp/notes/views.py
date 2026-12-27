@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.staticfiles import finders
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Q
@@ -7,7 +9,7 @@ from .search import ask_all_notes
 from .forms import NoteForm
 from .models import Note, AIUsage
 from django.db.models import Avg, Count, Sum
-from django.db.models.functions import TruncDate
+from django.db.models.functions import Lower, TruncDate
 from .ai import summarize_note, ask_note, suggest_tags, AIError
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -18,7 +20,12 @@ def note_list(request):
         count=Count("id"), summarized=Count("id", filter=~Q(summary="")),
         tagged=Count("id", filter=~Q(tags="")))
     search_query = request.GET.get("q", "").strip()[:200]
-    notes = Note.objects.order_by("-created_at")
+    orders = {"newest": ("-created_at", "-pk"), "oldest": ("created_at", "pk"),
+              "title": (Lower("title"), "pk")}
+    sort = request.GET.get("sort")
+    if sort not in orders:
+        sort = "newest"
+    notes = Note.objects.order_by(*orders[sort])
 
     if search_query:
         notes = notes.filter(
@@ -29,7 +36,7 @@ def note_list(request):
     return render(
         request,
         "notes/note_list.html",
-        {"notes": notes, "search_query": search_query, **stats, "activity": AIUsage.objects.count(),
+        {"notes": notes, "sort": sort, "search_query": search_query, **stats, "activity": AIUsage.objects.count(),
          "photo": bool(finders.find("notes/images/mediterranean-bg.jpeg"))},
     )
 
@@ -44,6 +51,7 @@ def note_create(request):
         form = NoteForm(request.POST)
         if form.is_valid():
             note = form.save()
+            messages.success(request, "Note saved.")
             return redirect("note_detail", pk=note.pk)
     else:
         form = NoteForm()
@@ -56,6 +64,7 @@ def note_edit(request, pk):
         form = NoteForm(request.POST, instance=note)
         if form.is_valid():
             form.save()
+            messages.success(request, "Changes saved.")
             return redirect("note_detail", pk=note.pk)
     else:
         form = NoteForm(instance=note)
@@ -67,6 +76,7 @@ def note_delete(request, pk):
     note = get_object_or_404(Note, pk=pk)
     if request.method == "POST":
         note.delete()
+        messages.success(request, "Note deleted.")
         return redirect("note_list")
     return render(request, "notes/note_confirm_delete.html", {"note": note})
 
@@ -188,6 +198,11 @@ def note_study(request, pk, action):
     except AIError as error:
         messages.error(request, str(error))
         return redirect("note_detail", pk=pk)
+    blocks = []
+    for item in items:
+        parts = re.split(r"```[^\n`]*\n(.*?)```", item, flags=re.S) if action == "example" else [item]
+        blocks.extend(("code" if i % 2 else "text", part.strip("\n"))
+                      for i, part in enumerate(parts) if part.strip())
     return render(request, "notes/note_detail.html", {
-        "note": note, "items": items, "study_title": ACTIONS[action][0], "action": action,
+        "note": note, "items": items, "blocks": blocks, "study_title": ACTIONS[action][0], "action": action,
     })

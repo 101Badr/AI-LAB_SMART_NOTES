@@ -4,22 +4,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Smart Notes{% endblock %}</title>
+<meta name="color-scheme" content="light">
+<title>{% block title %}Smart Notes · The Knowledge Garden{% endblock %}</title>
 <link rel="icon" href="{% static 'notes/mark.svg' %}">
 <link rel="stylesheet" href="{% static 'notes/css/main.css' %}">
 <script defer src="{% static 'notes/js/main.js' %}"></script>
 </head>
 <body>
+{% include 'notes/icons.html' %}
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <a class="brand" href="{% url 'note_list' %}">
 <img src="{% static 'notes/mark.svg' %}" width="43" height="47" alt="">Smart <i>Notes</i></a>
+<span class="mode">{{ offline|yesno:"Practice,Gemini live" }}</span>
 <button hidden id="menu" aria-expanded="false" aria-controls="links">Menu</button>
 {% with page=request.resolver_match.url_name %}
 <nav id="links">
 <a {% if page == 'note_list' %}aria-current="page"{% endif %} href="{% url 'note_list' %}#library">Library</a>
 <a {% if page == 'ai_search' %}aria-current="page"{% endif %} href="{% url 'ai_search' %}">AI Search</a>
-<a {% if page == 'insights' %}aria-current="page"{% endif %} href="{% url 'insights' %}">AI Insights</a>
+<a {% if page == 'insights' %}aria-current="page"{% endif %} href="{% url 'insights' %}{% if offline %}?mode=practice{% endif %}">AI Insights</a>
 <a class="btn" {% if page == 'note_create' %}aria-current="page"{% endif %} href="{% url 'note_create' %}">＋ New Note</a>
 </nav>{% endwith %}
 </header>
@@ -27,5 +30,5 @@
 {% for message in messages %}<p role="alert" class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}
 </main>
-<footer>Smart Notes · An AI-powered knowledge workspace <span>{% include "notes/mode.html" %}</span></footer>
+<footer>Smart Notes · The Knowledge Garden <span>{% include "notes/mode.html" %}</span></footer>
 </body></html>

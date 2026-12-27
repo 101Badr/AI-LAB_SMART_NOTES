@@ -55,3 +55,14 @@ if (editor) {
     editor.oninput = count;
     count();
 }
+
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.ariaExpanded === 'true') {
+        menu.ariaExpanded = 'false';
+        menu.focus();
+    }
+});
+window.addEventListener('pageshow', () => {
+    const error = document.querySelector('.message.error');
+    if (error && location.hash) error.scrollIntoView({block: 'center'});
+});

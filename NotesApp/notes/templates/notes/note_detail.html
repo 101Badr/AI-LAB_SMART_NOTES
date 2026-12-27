@@ -48,5 +48,17 @@
     <h2>AI Answer</h2>
     {{ answer|linebreaks }}
 {% endif %}
+<hr>
+
+<h2>AI Tags</h2>
+
+<form method="post" action="{% url 'note_tags' note.pk %}">
+    {% csrf_token %}
+    <button type="submit">Generate Tags</button>
+</form>
+
+{% if note.tags %}
+    <p>{{ note.tags }}</p>
+{% endif %}
 
 {% endblock %}

@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.views.decorators.http import require_http_methods
 from .forms import NoteForm
 from .models import Note
-from .ai import summarize_note, ask_note, AIError
+from .ai import summarize_note, ask_note, suggest_tags, AIError
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
@@ -104,3 +104,32 @@ def note_ask(request, pk):
             "answer": answer,
         }
     )
+
+@require_POST
+def note_tags(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+
+    try:
+        tags = suggest_tags(note.body)
+
+        if not 3 <= len(tags) <= 5:
+            raise AIError("The AI returned an invalid number of tags.")
+
+        if any(not tag.strip() for tag in tags):
+            raise AIError("The AI returned empty tags.")
+
+        tags_text = ", ".join(tag.strip() for tag in tags)
+
+        if len(tags_text) > 200:
+            raise AIError("The generated tags are too long.")
+
+    except AIError as error:
+        messages.error(request, str(error))
+        return redirect("note_detail", pk=note.pk)
+
+    note.tags = tags_text
+    note.save(update_fields=["tags"])
+
+    messages.success(request, "Tags generated successfully.")
+
+    return redirect("note_detail", pk=note.pk)

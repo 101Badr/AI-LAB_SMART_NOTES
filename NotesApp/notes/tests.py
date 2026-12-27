@@ -238,3 +238,79 @@ class NoteAskTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "AI service unavailable.")
+@override_settings(AI_PRACTICE_MODE=True)
+class NoteTagsTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python",
+            body="Python is a programming language."
+        )
+
+        self.tags_url = reverse(
+            "note_tags", args=[self.note.pk]
+        )
+
+    def test_tags_are_saved(self):
+        response = self.client.post(self.tags_url)
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(
+            self.note.tags,
+            "python, programming, practice"
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+
+    def test_tags_rejects_get(self):
+        response = self.client.get(self.tags_url)
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_tags_appear_on_detail_page(self):
+        self.note.tags = "python, programming"
+        self.note.save()
+
+        response = self.client.get(
+            reverse("note_detail", args=[self.note.pk])
+        )
+
+        self.assertContains(response, "python, programming")
+
+    @patch("notes.views.suggest_tags")
+    def test_tags_handles_ai_error(self, mock_tags):
+        self.note.tags = "old tags"
+        self.note.save()
+
+        mock_tags.side_effect = AIError("AI service unavailable.")
+
+        response = self.client.post(
+            self.tags_url,
+            follow=True
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.tags, "old tags")
+        self.assertContains(response, "AI service unavailable.")
+
+    @patch("notes.views.suggest_tags")
+    def test_tags_rejects_invalid_count(self, mock_tags):
+        mock_tags.return_value = ["python"]
+
+        response = self.client.post(
+            self.tags_url,
+            follow=True
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(self.note.tags, "")
+        self.assertContains(
+            response,
+            "The AI returned an invalid number of tags."
+        )

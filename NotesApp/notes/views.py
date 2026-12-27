@@ -3,6 +3,8 @@ from django.db.models import Q
 from django.views.decorators.http import require_http_methods
 from .forms import NoteForm
 from .models import Note
+from .ai import summarize_note
+from django.views.decorators.http import require_POST
 
 
 def note_list(request):
@@ -57,3 +59,13 @@ def note_delete(request, pk):
         note.delete()
         return redirect("note_list")
     return render(request, "notes/note_confirm_delete.html", {"note": note})
+
+@require_POST
+def note_summarize(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+
+    note.summary = summarize_note(note.body)
+
+    note.save(update_fields=["summary"])
+
+    return redirect("note_detail", pk=note.pk)

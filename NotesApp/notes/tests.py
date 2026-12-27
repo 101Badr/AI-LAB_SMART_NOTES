@@ -1,5 +1,6 @@
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.test import TestCase, override_settings
 
 from .models import Note
 
@@ -118,3 +119,47 @@ class NoteDeleteTests(TestCase):
                 response = self.client.generic(method, self.delete_url)
                 self.assertEqual(response.status_code, 405)
                 self.assertTrue(Note.objects.filter(pk=self.note.pk).exists())
+
+
+@override_settings(AI_PRACTICE_MODE=True)
+class NoteSummarizeTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python",
+            body="Python is a programming language."
+        )
+
+    def test_summarize_saves_summary(self):
+        response = self.client.post(
+            reverse("note_summarize", args=[self.note.pk])
+        )
+
+        self.note.refresh_from_db()
+
+        self.assertEqual(
+            self.note.summary,
+            "This is a practice summary."
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("note_detail", args=[self.note.pk])
+        )
+
+    def test_summarize_rejects_get(self):
+        response = self.client.get(
+            reverse("note_summarize", args=[self.note.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_summary_appears_on_detail_page(self):
+        self.note.summary = "Python summary."
+        self.note.save()
+
+        response = self.client.get(
+            reverse("note_detail", args=[self.note.pk])
+        )
+
+        self.assertContains(response, "Python summary.")

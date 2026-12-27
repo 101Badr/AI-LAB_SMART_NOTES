@@ -6,6 +6,7 @@ from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .ai import AIError, generate_response
+from .metrics import measured
 from .models import Note
 
 
@@ -63,6 +64,7 @@ def run_tool(call):
     return rows, part
 
 
+@measured("AI Search")
 def ask_all_notes(question):
     if not isinstance(question, str) or not question.strip() or len(question) > 500:
         raise AIError("Enter a question of up to 500 characters.")

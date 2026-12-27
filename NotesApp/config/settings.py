@@ -126,3 +126,7 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+AI_INPUT_USD_PER_MILLION = os.getenv("AI_INPUT_USD_PER_MILLION")
+AI_OUTPUT_USD_PER_MILLION = os.getenv("AI_OUTPUT_USD_PER_MILLION")

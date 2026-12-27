@@ -3,7 +3,9 @@ from django.db.models import Q
 from django.views.decorators.http import require_http_methods
 from .search import ask_all_notes
 from .forms import NoteForm
-from .models import Note
+from .models import Note, AIUsage
+from django.db.models import Avg, Count, Sum
+from django.db.models.functions import TruncDate
 from .ai import summarize_note, ask_note, suggest_tags, AIError
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -148,4 +150,23 @@ def ai_search(request):
     return render(request, "notes/search.html", {
         "question": question, "result": result, "has_notes": Note.objects.exists(),
         "examples": ["Who will design the home page?", "What is Python?"],
+    })
+
+
+@require_http_methods(["GET"])
+def insights(request):
+    practice = request.GET.get("mode") == "practice"
+    rows = AIUsage.objects.filter(practice=practice)
+    stats = rows.aggregate(total=Count("id"), success=Count("id", filter=Q(success=True)),
+                           average=Avg("duration_ms"), tokens=Sum("total_tokens"),
+                           cost=Sum("estimated_usd"), priced=Count("estimated_usd"),
+                           metered=Count("total_tokens"))
+    stats["failed"] = stats["total"] - stats["success"]
+    days = list(rows.annotate(day=TruncDate("created_at")).values("day")
+                .annotate(ms=Avg("duration_ms")).order_by("-day")[:7])
+    return render(request, "notes/insights.html", {
+        **stats, "practice": practice, "recent": rows.order_by("-pk")[:15],
+        "features": rows.values("feature").annotate(n=Count("id")).order_by("-n"),
+        "days": reversed(days) if len(days) > 1 else [],
+        "peak": max((day["ms"] for day in days), default=0),
     })

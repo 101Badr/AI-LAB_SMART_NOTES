@@ -10,3 +10,16 @@ class Note(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class AIUsage(models.Model):
+    feature = models.CharField(max_length=48)
+    model = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+    practice = models.BooleanField()
+    success = models.BooleanField(default=False)
+    duration_ms = models.FloatField()
+    input_tokens = models.PositiveIntegerField(null=True)
+    output_tokens = models.PositiveIntegerField(null=True)
+    total_tokens = models.PositiveIntegerField(null=True)
+    estimated_usd = models.DecimalField(max_digits=20, decimal_places=10, null=True)

@@ -1,4 +1,5 @@
 import os
+from .metrics import measured, record_tokens
 import httpx2 as httpx
 from django.conf import settings
 from google import genai
@@ -51,6 +52,7 @@ def generate_response(prompt, config=None):
 
     except (ValueError, TypeError) as error:
         raise AIError("Invalid AI response.") from error
+    record_tokens(response)
     return response
 
 
@@ -64,6 +66,7 @@ def generate_text(prompt, config=None):
     return response.text
 
 
+@measured("Summary")
 def summarize_note(body):
     if settings.AI_PRACTICE_MODE:
         return "This is a practice summary."
@@ -77,6 +80,7 @@ def summarize_note(body):
     return generate_text(prompt)
 
 
+@measured("Question")
 def ask_note(body, question):
     if settings.AI_PRACTICE_MODE:
         return "This is a practice answer."
@@ -92,6 +96,7 @@ def ask_note(body, question):
 
     return generate_text(prompt)
 
+@measured("Tags")
 def suggest_tags(body):
     if settings.AI_PRACTICE_MODE:
         return ["python", "programming", "practice"]
@@ -116,4 +121,7 @@ def suggest_tags(body):
     except ValidationError as error:
         raise AIError("The AI returned invalid tags.") from error
 
-    return data.tags
+    tags = [tag.strip() for tag in data.tags]
+    if not 3 <= len(tags) <= 5 or not all(tags) or len(", ".join(tags)) > 200:
+        raise AIError("Invalid tag list.")
+    return tags

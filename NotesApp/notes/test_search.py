@@ -41,6 +41,21 @@ class SearchTests(TestCase):
         self.assertEqual(model.call_args.args[0][-1].parts[0].function_response.name, "search_notes")
 
     @patch("notes.search.generate_response")
+    def test_function_response_uses_gemini_user_role(self, model):
+        first = call()
+        first.function_calls[0].id = "search-1"
+        final = reply(types.Part(text='{"answer":"Oil","ids":[1]}'))
+        model.side_effect = [first, final]
+
+        ask_all_notes("olive")
+
+        history = model.call_args.args[0]
+        self.assertEqual([turn.role for turn in history], ["user", "model", "user"])
+        result = history[-1].parts[0].function_response
+        self.assertEqual(result.id, "search-1")
+        self.assertEqual(result.response["notes"][0]["id"], self.note.pk)
+
+    @patch("notes.search.generate_response")
     def test_fake_source(self, model):
         model.side_effect = [call(), reply(types.Part(text='{"answer":"Oil","ids":[99]}'))]
         with self.assertRaises(AIError):

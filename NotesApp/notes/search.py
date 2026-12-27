@@ -106,5 +106,5 @@ def ask_all_notes(question):
             rows, part = run_tool(call)
             found.update((row["id"], row) for row in rows)
             parts.append(part)
-        history.extend([response.candidates[0].content, types.Content(role="tool", parts=parts)])
+        history.extend([response.candidates[0].content, types.Content(role="user", parts=parts)])
     raise AIError("Search limit reached. Try a more specific question.")

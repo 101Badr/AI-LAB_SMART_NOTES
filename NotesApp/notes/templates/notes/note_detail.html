@@ -7,10 +7,12 @@
 <p>{{ note.created_at|date:"j M Y" }}</p>
 
 {{ note.body|linebreaks }}
+
 <p>
-  <a href="{% url 'note_edit' note.pk %}">Edit</a> |
-  <a href="{% url 'note_delete' note.pk %}">Delete</a>
+    <a href="{% url 'note_edit' note.pk %}">Edit</a> |
+    <a href="{% url 'note_delete' note.pk %}">Delete</a>
 </p>
+
 <form method="post" action="{% url 'note_summarize' note.pk %}">
     {% csrf_token %}
     <button type="submit">Summarize</button>
@@ -20,4 +22,31 @@
     <h2>AI Summary</h2>
     {{ note.summary|linebreaks }}
 {% endif %}
+
+<hr>
+
+<h2>Ask AI</h2>
+
+<form method="post" action="{% url 'note_ask' note.pk %}">
+    {% csrf_token %}
+
+    <label for="question">Your question:</label>
+
+    <input
+        type="text"
+        id="question"
+        name="question"
+        value="{{ question }}"
+        placeholder="Ask a question about this note..."
+        required
+    >
+
+    <button type="submit">Ask AI</button>
+</form>
+
+{% if answer %}
+    <h2>AI Answer</h2>
+    {{ answer|linebreaks }}
+{% endif %}
+
 {% endblock %}

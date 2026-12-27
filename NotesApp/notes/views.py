@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.views.decorators.http import require_http_methods
 from .forms import NoteForm
 from .models import Note
-from .ai import summarize_note, AIError
+from .ai import summarize_note, ask_note, AIError
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 
@@ -77,3 +77,30 @@ def note_summarize(request, pk):
     messages.success(request, "Summary generated successfully.")
 
     return redirect("note_detail", pk=note.pk)
+
+@require_POST
+def note_ask(request, pk):
+    note = get_object_or_404(Note, pk=pk)
+
+    question = request.POST.get("question", "").strip()
+
+    if not question:
+        messages.error(request, "Please enter a question.")
+        return redirect("note_detail", pk=note.pk)
+
+    try:
+        answer = ask_note(note.body, question)
+
+    except AIError as error:
+        messages.error(request, str(error))
+        return redirect("note_detail", pk=note.pk)
+
+    return render(
+        request,
+        "notes/note_detail.html",
+        {
+            "note": note,
+            "question": question,
+            "answer": answer,
+        }
+    )

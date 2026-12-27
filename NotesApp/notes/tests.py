@@ -185,3 +185,56 @@ class NoteSummarizeTests(TestCase):
         )
 
         self.assertContains(response, "Python summary.")
+
+
+@override_settings(AI_PRACTICE_MODE=True)
+class NoteAskTests(TestCase):
+
+    def setUp(self):
+        self.note = Note.objects.create(
+            title="Python",
+            body="Python is a programming language."
+        )
+
+        self.ask_url = reverse(
+            "note_ask", args=[self.note.pk]
+        )
+
+    def test_ask_returns_answer(self):
+        response = self.client.post(
+            self.ask_url,
+            {"question": "What is Python?"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This is a practice answer.")
+        self.assertContains(response, "What is Python?")
+
+    def test_ask_rejects_get(self):
+        response = self.client.get(self.ask_url)
+
+        self.assertEqual(response.status_code, 405)
+
+    @patch("notes.views.ask_note")
+    def test_ask_rejects_empty_question(self, mock_ask):
+        response = self.client.post(
+            self.ask_url,
+            {"question": "   "},
+            follow=True
+        )
+
+        self.assertContains(response, "Please enter a question.")
+        mock_ask.assert_not_called()
+
+    @patch("notes.views.ask_note")
+    def test_ask_handles_ai_error(self, mock_ask):
+        mock_ask.side_effect = AIError("AI service unavailable.")
+
+        response = self.client.post(
+            self.ask_url,
+            {"question": "What is Python?"},
+            follow=True
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "AI service unavailable.")
